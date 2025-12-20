@@ -21,7 +21,7 @@ import Transactions from './pages/admin/Transactions';
 import Loading from './pages/Loading';
 import MyOrders from './pages/Myorders';
 import Withdrawal from './pages/admin/Withdrawal';
-import Marketplace from './pages/MarketPlace';
+import Marketplace from './pages/Marketplace';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import MyListings from './pages/MyListings';
