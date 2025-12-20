@@ -1,9 +1,10 @@
-import React from "react"
-import { Navigate, useNavigate } from "react-router-dom"
+import React from 'react'
+import { useNavigate } from 'react-router-dom'
+
 const Hero = () => {
 
+    const navigate = useNavigate()
     const [input, setInput] = React.useState('')
-    const navigate=useNavigate();
 
     const onSubmitHandler = (e) => {
         e.preventDefault()
@@ -12,7 +13,6 @@ const Hero = () => {
 
     return (
         <>
-           
 
             <div className="rethink relative flex flex-col items-center justify-center text-sm px-4 md:px-16 lg:px-24 xl:px-40 text-gray-800">
 
@@ -32,30 +32,41 @@ const Hero = () => {
                                 <svg key={i} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-star text-transparent fill-indigo-600" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>
                             ))}
                         </div>
-                        <p className="text-sm text-gray-700"> Used by 10,000+ users </p>
+                        <p className="text-sm text-gray-700"> Trusted by 10,000+ founders & investors </p>
                     </div>
                 </div>
 
                 {/* Headline */}
-                <h1 className="text-4xl md:text-6xl font-semibold max-w-lg md:max-w-2xl text-center mt-4 leading-tight md:leading-tight">
-                    Buy and View  <span className="relative bg-gradient-to-r from-purple-700 to-[#764de1] bg-clip-text text-transparent">
-                        New Startups
+                <h1 className="text-4xl md:text-6xl font-semibold max-w-3xl text-center mt-4 leading-tight">
+                    Discover & Fund <span className="relative bg-gradient-to-r from-purple-700 to-[#764de1] bg-clip-text text-transparent">
+                        Innovative
                         <div className="z-10 absolute bottom-0 left-0 w-full scale-160" >
                             <img src='https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/hero/gradient_arc.svg' alt="gradient" />
                         </div>
-                    </span> <span className='relative bg-gradient-to-r from-[#764de1] to-indigo-600 bg-clip-text text-transparent'></span> Venture Hub.
+                    </span> <span className='relative bg-gradient-to-r from-[#764de1] to-indigo-600 bg-clip-text text-transparent'>Startups</span>
                 </h1>
 
-                <p className="max-w-xl text-center text-base my-7">A secure market place for investors to invest in the start-ups .</p>
+                <p className="max-w-xl text-center text-base my-7">
+                    A trusted startup marketplace where founders raise capital and investors discover high-potential startups across SaaS, FinTech, AI, and more.
+                </p>
 
                 {/* Search Box */}
                 <form onSubmit={onSubmitHandler} className='w-full flex justify-center group'>
                     <label className='border border-gray-400 rounded-md p-1 flex items-center w-full max-w-md'>
-                        <input onChange={e => setInput(e.target.value)} value={input} type="text" placeholder='Instagram account' className='pl-2 flex-1 outline-none' />
-                        <button className='bg-indigo-600 text-white p-3 px-6 rounded-md cursor-pointer'> Search </button>
+                        <input
+                            onChange={e => setInput(e.target.value)}
+                            value={input}
+                            type="text"
+                            placeholder='Search startups by name or industry'
+                            className='pl-2 flex-1 outline-none'
+                        />
+                        <button className='bg-indigo-600 text-white p-3 px-6 rounded-md cursor-pointer'>
+                            Explore
+                        </button>
                     </label>
                 </form>
             </div>
+
             <style>
                 {`
                     @import url('https://fonts.googleapis.com/css2?&family=Rethink+Sans:ital,wght@0,400..800;1,400..800&display=swap');
@@ -68,4 +79,5 @@ const Hero = () => {
         </>
     );
 }
+
 export default Hero;

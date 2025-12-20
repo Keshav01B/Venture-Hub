@@ -1,189 +1,251 @@
-import {
-  ArrowDownCircleIcon,
-  BanIcon,
-  CheckCircle,
-  Clock,
-  CoinsIcon,
-  DollarSign,
-  Edit,
-  Eye,
-  EyeIcon,
-  EyeOffIcon,
-  LockIcon,
-  Plus,
-  StarIcon,
-  TrashIcon,
-  TrendingUp,
-  Users,
-  WalletIcon,
-  XCircle
-} from 'lucide-react';
-import React from 'react';
-import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import StatCard from '../components/StatCard';
-import CreadentialSubmission from '../components/CredentialSubmission';
-import WithdrawModal from '../components/WithdrawModal';
+import { DollarSign, Users, LineChart, Eye, Calendar, MapPin, CheckCircle2, UserCircle, ChevronLeftIcon, ChevronRightIcon, ArrowLeftIcon, Loader2Icon, ShoppingBagIcon, ArrowUpRightFromSquareIcon, MessageSquareMoreIcon } from 'lucide-react';
+import { getProfileLink, platformIcons } from '../assets/assets';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useState } from 'react';
+import { setChat } from '../app/features/chatSlice';
+import { useAuth, useClerk, useUser } from '@clerk/clerk-react';
+import { toast } from 'react-hot-toast';
+import api from '../configs/axios';
 
-const MyListings = () => {
-  const {
-    userListings = [],
-    balance = { earned: 0, withdrawn: 0, available: 0 }
-  } = useSelector((state) => state.listing || {});
+export default function ListingDetails() {
+    const { user, isLoaded } = useUser();
+    const { getToken } = useAuth();
+    const { openSignIn } = useClerk();
 
-  const currency = import.meta.env.VITE_CURRENCY || '$';
-  const navigate = useNavigate();
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+    const currency = import.meta.env.VITE_CURRENCY || '$';
 
-  const [showCredentialSubmission, setShowCredentialSubmission] = React.useState(null);
-  const [showWithdrawal, setShowWithdrawal] = React.useState(false);
+    const [listing, setListing] = useState(null);
+    const profileLink = listing && getProfileLink(listing.platform, listing.username);
 
-  const totalValue = userListings.reduce((sum, listing) => sum + (listing.price || 0), 0);
-  const activeListings = userListings.filter((l) => l.status === 'active').length;
-  const soldListings = userListings.filter((l) => l.status === 'sold').length;
+    const { listingId } = useParams();
+    const { listings } = useSelector((state) => state.listing);
 
-  const formatNumber = (num) => {
-    if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M';
-    if (num >= 1_000) return (num / 1_000).toFixed(1) + 'K';
-    return num?.toString() || '0';
-  };
+    const [current, setCurrent] = useState(0);
+    const images = listing?.images || [];
 
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case 'active':
-        return <CheckCircle className="size-3.5" />;
-      case 'ban':
-        return <BanIcon className="size-3.5" />;
-      case 'sold':
-        return <DollarSign className="size-3.5" />;
-      case 'inactive':
-        return <XCircle className="size-3.5" />;
-      default:
-        return <Clock className="size-3.5" />;
-    }
-  };
+    const prevSlide = () => setCurrent((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+    const nextSlide = () => setCurrent((prev) => (prev === images.length - 1 ? 0 : prev + 1));
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'active':
-        return 'text-green-800';
-      case 'ban':
-        return 'text-red-800';
-      case 'sold':
-        return 'text-indigo-800';
-      case 'inactive':
-        return 'text-gray-800';
-      default:
-        return 'text-gray-800';
-    }
-  };
+    const loadChatbox = () => {
+        if (!isLoaded || !user) return toast('Please login to chat with founder');
+        if (user.id === listing.ownerId) return toast("You can't chat with your own startup");
+        dispatch(setChat({ listing: listing }));
+    };
 
-  const toggleStatus = async (listingId) => {};
-  const deleteListing = async (listingId) => {};
-  const markAsFeatured = async (listingId) => {};
+    const purchaseAccount = async () => {
+        try {
+            if (!user) return openSignIn();
+            toast.loading('creating payment link...');
+            const token = await getToken();
+            const { data } = await api.get(`/api/listing/purchase-account/${listing.id}`, { headers: { Authorization: `Bearer ${token}` } });
+            toast.dismissAll();
+            window.location.href = data.paymentLink;
+        } catch (error) {
+            toast.dismissAll();
+            toast.error(error?.response?.data?.message || error.message);
+            console.log(error);
+        }
+    };
 
-  return (
-    <div className="px-6 md:px-16 lg:px-24 xl:px-32 pt-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-800">My Listings</h1>
-          <p className="text-gray-600 mt-1">Manage your social media account listings</p>
-        </div>
+    useEffect(() => {
+        const listing = listings.find((listing) => listing.id === listingId);
+        if (listing) {
+            setListing(listing);
+        }
+    }, [listingId, listings]);
 
-        {/* ADD LISTING (TOP BUTTON) */}
-        <button
-          onClick={() => navigate('/create-listing')}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded font-medium flex items-center gap-2 mt-4 md:mt-0"
-        >
-          <Plus className="size-4" />
-          New Listing
-        </button>
-      </div>
+    return listing ? (
+        <div className='mx-auto min-h-screen px-6 md:px-16 lg:px-24 xl:px-32 '>
+            <button onClick={() => navigate(-1)} className='flex items-center gap-2 text-slate-600 py-5'>
+                <ArrowLeftIcon className='size-4' /> Back to Marketplace
+            </button>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <StatCard title="Total Listings" value={userListings.length} icon={<Eye />} />
-        <StatCard title="Active Listings" value={activeListings} icon={<CheckCircle />} />
-        <StatCard title="Sold" value={soldListings} icon={<TrendingUp />} />
-        <StatCard title="Total Value" value={`${currency}${totalValue.toLocaleString()}`} icon={<DollarSign />} />
-      </div>
+            <div className='flex items-start max-md:flex-col gap-10'>
+                <div className='flex-1 max-md:w-full'>
+                    {/* Top Section */}
+                    <div className='bg-white rounded-xl border border-gray-200 p-6 mb-5'>
+                        <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-4'>
+                            <div className='flex items-start gap-3'>
+                                <div className='p-2 rounded-xl'>{platformIcons[listing.platform]}</div>
+                                <div>
+                                    <h2 className='flex items-center gap-2 text-xl font-semibold text-gray-800'>
+                                        {listing.title}
+                                        <Link target='_blank' to={profileLink}>
+                                            <ArrowUpRightFromSquareIcon className='size-4 hover:text-indigo-500' />
+                                        </Link>
+                                    </h2>
+                                    <p className='text-gray-500 text-sm'>
+                                        Startup ID: @{listing.username} • {listing.platform?.charAt(0).toUpperCase() + listing.platform?.slice(1)}
+                                    </p>
+                                    <div className='flex gap-2 mt-2'>
+                                        {listing.verified && (
+                                            <span className='flex items-center text-xs bg-indigo-50 text-indigo-600 px-2 py-1 rounded-md'>
+                                                <CheckCircle2 className='w-3 h-3 mr-1' /> Registered
+                                            </span>
+                                        )}
+                                        {listing.monetized && (
+                                            <span className='flex items-center text-xs bg-green-50 text-green-600 px-2 py-1 rounded-md'>
+                                                <DollarSign className='w-3 h-3 mr-1' /> Revenue Generating
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
 
-      {/* Listings */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {userListings.map((listing) => (
-          <div
-            key={listing.id}
-            className="bg-white rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
-          >
-            <div className="p-6">
-              <h3 className="text-lg font-semibold text-gray-800">{listing.title}</h3>
-              <p className="text-sm text-gray-600">@{listing.username}</p>
+                            <div className='text-right'>
+                                <h3 className='text-2xl font-bold text-gray-800'>
+                                    {currency}
+                                    {listing.price?.toLocaleString()}
+                                </h3>
+                                <p className='text-sm text-gray-500'>Funding Goal (USD)</p>
+                            </div>
+                        </div>
+                    </div>
 
-              <div className="grid grid-cols-2 gap-2 text-sm mt-3">
-                <div className="flex items-center gap-1">
-                  <Users className="size-4 text-gray-400" />
-                  <span>{formatNumber(listing.followers_count)} followers</span>
+                    {/* Pitch Deck */}
+                    {images?.length > 0 && (
+                        <div className='bg-white rounded-xl border border-gray-200 mb-5 overflow-hidden'>
+                            <div className='p-4'>
+                                <h4 className='font-semibold text-gray-800'>Pitch Deck & Proof</h4>
+                            </div>
+
+                            <div className='relative w-full aspect-video overflow-hidden'>
+                                <div className='flex transition-transform duration-300 ease-in-out' style={{ transform: `translateX(-${current * 100}%)` }}>
+                                    {images.map((img, index) => (
+                                        <img key={index} src={img} alt='Startup Proof' className='w-full shrink-0' />
+                                    ))}
+                                </div>
+
+                                <button onClick={prevSlide} className='absolute left-3 top-1/2 -translate-y-1/2 bg-white/70 hover:bg-white p-2 rounded-full shadow'>
+                                    <ChevronLeftIcon className='w-5 h-5 text-gray-700' />
+                                </button>
+
+                                <button onClick={nextSlide} className='absolute right-3 top-1/2 -translate-y-1/2 bg-white/70 hover:bg-white p-2 rounded-full shadow'>
+                                    <ChevronRightIcon className='w-5 h-5 text-gray-700' />
+                                </button>
+
+                                <div className='absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2'>
+                                    {images.map((_, index) => (
+                                        <button key={index} onClick={() => setCurrent(index)} className={`w-2.5 h-2.5 rounded-full ${current === index ? 'bg-indigo-600' : 'bg-gray-300'}`} />
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Startup Metrics */}
+                    <div className='bg-white rounded-xl border border-gray-200 mb-5'>
+                        <div className='p-4 border-b border-gray-100'>
+                            <h4 className='font-semibold text-gray-800'>Startup Metrics</h4>
+                        </div>
+                        <div className='grid grid-cols-2 md:grid-cols-4 gap-4 p-4 text-center'>
+                            <div>
+                                <Users className='mx-auto text-gray-400 w-5 h-5 mb-1' />
+                                <p className='font-semibold text-gray-800'>{listing.followers_count?.toLocaleString()}</p>
+                                <p className='text-xs text-gray-500'>Interested Investors</p>
+                            </div>
+                            <div>
+                                <LineChart className='mx-auto text-gray-400 w-5 h-5 mb-1' />
+                                <p className='font-semibold text-gray-800'>{listing.engagement_rate}%</p>
+                                <p className='text-xs text-gray-500'>Investor Interest</p>
+                            </div>
+                            <div>
+                                <Eye className='mx-auto text-gray-400 w-5 h-5 mb-1' />
+                                <p className='font-semibold text-gray-800'>{listing.monthly_views?.toLocaleString()}</p>
+                                <p className='text-xs text-gray-500'>Monthly Traction</p>
+                            </div>
+                            <div>
+                                <Calendar className='mx-auto text-gray-400 w-5 h-5 mb-1' />
+                                <p className='font-semibold text-gray-800'>{new Date(listing.createdAt).toLocaleDateString()}</p>
+                                <p className='text-xs text-gray-500'>Listed On</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Pitch */}
+                    <div className='bg-white rounded-xl border border-gray-200 mb-5'>
+                        <div className='p-4 border-b border-gray-100'>
+                            <h4 className='font-semibold text-gray-800'>Startup Pitch</h4>
+                        </div>
+                        <div className='p-4 text-sm text-gray-600'>{listing.description}</div>
+                    </div>
+
+                    {/* Additional Details */}
+                    <div className='bg-white rounded-xl border border-gray-200 mb-5'>
+                        <div className='p-4 border-b border-gray-100'>
+                            <h4 className='font-semibold text-gray-800'>Startup Details</h4>
+                        </div>
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-6 p-4 text-sm'>
+                            <div>
+                                <p className='text-gray-500'>Industry</p>
+                                <p className='font-medium capitalize'>{listing.niche}</p>
+                            </div>
+                            <div>
+                                <p className='text-gray-500'>Primary Market</p>
+                                <p className='flex items-center font-medium'>
+                                    <MapPin className='size-4 mr-1 text-gray-400' /> {listing.country}
+                                </p>
+                            </div>
+                            <div>
+                                <p className='text-gray-500'>Target Customer Age</p>
+                                <p className='font-medium'>{listing.age_range}</p>
+                            </div>
+                            <div>
+                                <p className='text-gray-500'>Legally Registered</p>
+                                <p className='font-medium'>{listing.verified ? 'Yes' : 'No'}</p>
+                            </div>
+                            <div>
+                                <p className='text-gray-500'>Revenue Status</p>
+                                <p className='font-medium'>{listing.monetized ? 'Generating Revenue' : 'Pre-Revenue'}</p>
+                            </div>
+                            <div>
+                                <p className='text-gray-500'>Fundraising Status</p>
+                                <p className='font-medium capitalize'>{listing.status}</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <span className={`flex items-center justify-end gap-1 ${getStatusColor(listing.status)}`}>
-                  {getStatusIcon(listing.status)}
-                  <span>{listing.status}</span>
-                </span>
-              </div>
+
+                {/* Founder Info */}
+                <div className='bg-white min-w-full md:min-w-[370px] rounded-xl border border-gray-200 p-5 max-md:mb-10'>
+                    <h4 className='font-semibold text-gray-800 mb-4'>Founder Information</h4>
+                    <div className='flex items-center gap-3 mb-2'>
+                        <img src={listing.owner?.image} alt='founder' className='size-10 rounded-full' />
+                        <div>
+                            <p className='font-medium text-gray-800'>{listing.owner?.name}</p>
+                            <p className='text-sm text-gray-500'>{listing.owner?.email}</p>
+                        </div>
+                    </div>
+                    <div className='flex items-center justify-between text-sm text-gray-600 mb-4'>
+                        <p>
+                            Member Since <span className='font-medium'>{new Date(listing.owner?.createdAt).toLocaleDateString()}</span>
+                        </p>
+                    </div>
+                    <button onClick={loadChatbox} className='w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-medium flex items-center justify-center gap-2'>
+                        <MessageSquareMoreIcon className='size-4' /> Message Founder
+                    </button>
+
+                    {listing.isCredentialChanged && (
+                        <button onClick={purchaseAccount} className='w-full mt-2 bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition text-sm font-medium flex items-center justify-center gap-2'>
+                            <ShoppingBagIcon className='size-4' /> Invest Now
+                        </button>
+                    )}
+                </div>
             </div>
 
-            {/* ACTION BUTTONS */}
-            <div className="flex items-center justify-between px-6 pb-4 border-t border-gray-200">
-              <span className="text-xl font-bold text-gray-800">
-                {currency}
-                {listing.price.toLocaleString()}
-              </span>
-
-              <div className="flex items-center space-x-2">
-                {/* ADD */}
-                <button
-                  onClick={() => navigate('/create-listing')}
-                  className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-green-600"
-                  title="Add Listing"
-                >
-                  <Plus className="size-4" />
-                </button>
-
-                {/* EDIT */}
-                <button
-                  onClick={() => navigate(`/edit-listing/${listing.id}`)}
-                  className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-indigo-600"
-                  title="Edit Listing"
-                >
-                  <Edit className="size-4" />
-                </button>
-
-                {/* DELETE */}
-                {listing.status !== 'sold' && (
-                  <button
-                    onClick={() => deleteListing(listing.id)}
-                    className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-red-500"
-                    title="Delete Listing"
-                  >
-                    <TrashIcon className="size-4" />
-                  </button>
-                )}
-              </div>
+            {/* Footer */}
+            <div className='bg-white border-t border-gray-200 p-4 text-center mt-28'>
+                <p className='text-sm text-gray-500'>
+                    © {new Date().getFullYear()} <span className='text-indigo-600'> Startup Marketplace</span> All rights reserved.
+                </p>
             </div>
-          </div>
-        ))}
-      </div>
-
-      {showCredentialSubmission && (
-        <CreadentialSubmission
-          listing={showCredentialSubmission}
-          onClose={() => setShowCredentialSubmission(null)}
-        />
-      )}
-
-      {showWithdrawal && (
-        <WithdrawModal onClose={() => setShowWithdrawal(false)} />
-      )}
-    </div>
-  );
-};
-
-export default MyListings;
+        </div>
+    ) : (
+        <div className='h-screen flex justify-center items-center'>
+            <Loader2Icon className='size-7 animate-spin text-indigo-600' />
+        </div>
+    );
+}
