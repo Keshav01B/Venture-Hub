@@ -1,5 +1,5 @@
 import CTA from "../components/CTA";
-import Footer from "../components/footer";
+import Footer from "../components/Footer";
 
 import Hero from "../components/Hero";
 import LatestListings from "../components/LatestListings";
